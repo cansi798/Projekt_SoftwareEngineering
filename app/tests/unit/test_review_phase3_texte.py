@@ -7,7 +7,7 @@ from balanceos.domaene.bewertung import bewerte_woche
 from balanceos.domaene.kalender import KW
 from balanceos.domaene.modell import Aktivitaet, Einstellungen
 from balanceos.domaene.regeln import RegelKontext, pruefe_regeln
-from balanceos.domaene.typen import Aktivitaetsstatus
+from balanceos.domaene.typen import Aktivitaetsstatus, Bewegungsart
 from balanceos.domaene.typen import StandardSchluessel as S
 from balanceos.persistenz.stammdaten import KOMPASSMODELLE, REGELN, STANDARDBEREICHE
 
@@ -91,3 +91,36 @@ def test_who5_meldung_singular_bei_einer_offenen_aussage():
     assert pruefe_who5(tag, [3, 3, 3, 3, None], tag)[0].meldung == "Noch offen: 1 Aussage."
     assert pruefe_who5(tag, [3, 3, 3, None, None], tag)[0].meldung == "Noch offen: 2 Aussagen."
     assert pruefe_who5(tag, [], tag)[0].meldung == "Noch offen: 5 Aussagen."
+
+
+# --- Zweite Abschlussprüfung: Einzahl und genaue Schwelle in der Begründung -------------
+
+
+def test_r02_begruendung_nennt_einen_tag_in_der_einzahl():
+    daten = _fuellen(KW46) + [
+        replace(_akt(S.BEWEGUNG, KW46, 0, 30), bewegungsart=Bewegungsart.KRAFT)
+    ]
+    assert _hinweis(daten, "R02").begruendung.wert == "1 Tag"
+
+
+def test_r04_schwelle_erscheint_ungerundet():
+    bereiche = [
+        replace(b, soll_stunden=1.5) if b.standard_schluessel is S.SOZIALE_KONTAKTE else b
+        for b in BEREICHE
+    ]
+    daten = []
+    for i in range(3):
+        w = KW46.verschoben(i - 2)
+        daten += _fuellen(w) + [_akt(S.SOZIALE_KONTAKTE, w, 5, 30)]
+    wochen = [KW46, KW46.verschoben(-1), KW46.verschoben(-2)]
+    kontext = RegelKontext(
+        kw=KW46,
+        bereiche=bereiche,
+        aktivitaeten=daten,
+        bewertungen={w: bewerte_woche(w, bereiche, daten, Einstellungen()) for w in wochen},
+        regeln={r.kennung: r for r in REGELN},
+        modelle={m.schluessel: m for m in KOMPASSMODELLE},
+    )
+    sk = ID[S.SOZIALE_KONTAKTE]
+    h = next(h for h in pruefe_regeln(kontext) if h.regel == "R04" and h.lebensbereich_id == sk)
+    assert h.begruendung.schwelle == "weniger als 50 % des Solls (0,75 h) in 3 Wochen in Folge"

@@ -18,6 +18,16 @@ M_KEINE_SERIE = "Nur Termine einer Wiederholungsserie können übersprungen werd
 STANDARD_DAUER = 60
 
 
+def _belegt_seinen_tag(t: Aktivitaet, generiert_bis: date | None) -> bool:
+    """``True``, wenn der Termin den regulären Serientermin seines Datums vertritt.
+
+    Bis ``generiert_bis`` hat die Serie für jeden Termintag einen Termin erzeugt.
+    Ein einzeln bearbeiteter Termin dahinter kann nur dorthin verschoben worden
+    sein; er belegt den Tag nicht, der reguläre Termin entsteht trotzdem (GR18).
+    """
+    return not (t.einzeln_bearbeitet and generiert_bis is not None and t.datum > generiert_bis)
+
+
 class AktivitaetService:
     """Erfassen, Bearbeiten und Löschen von Aktivitäten und Serien."""
 
@@ -186,8 +196,11 @@ class AktivitaetService:
                     termine.append(erzeuge_termin(serie, tag))
             if not ist_termindatum(serie, vorlage.datum):
                 termine.append(replace(vorlage, id=None))
+            elif vorlage.datum > bis:
+                # Start hinter dem Horizont: die Vorlage ist trotzdem der erste Termin.
+                termine.append(replace(vorlage, serie_id=serie.id, id=None))
             self._aktivitaeten.einfuegen_viele(termine)
-            serie.generiert_bis = bis
+            serie.generiert_bis = max(bis, vorlage.datum)
             self._serien.speichern(serie)
         return serie
 
@@ -214,22 +227,27 @@ class AktivitaetService:
         if fehler:
             raise ValidierungsFehler(fehler)
         heute = self._heute()
-        bis = horizont(heute)
         with self._db.transaktion():
             gespeichert = self._serien.nach_id(serie.id) if serie.id is not None else None
             if gespeichert is not None:
                 serie.ausnahmen = set(serie.ausnahmen) | gespeichert.ausnahmen
-            behalten = set()
+            alt_bis = gespeichert.generiert_bis if gespeichert is not None else None
+            bis = max(horizont(heute), alt_bis) if alt_bis else horizont(heute)
+            ersetzt: set[date] = set()
+            belegt: set[date] = set()
             for t in self._aktivitaeten.termine_der_serie(serie.id):
                 if self._ersetzbar(t):
                     self._aktivitaeten.loeschen(t.id)
-                else:
-                    behalten.add(t.datum)
+                    ersetzt.add(t.datum)
+                elif _belegt_seinen_tag(t, alt_bis):
+                    belegt.add(t.datum)
             ab = max(heute + timedelta(days=1), serie.startdatum)
+            # Ein Tag erhält einen neuen Termin, wenn dort ein ersetzbarer Termin lag oder
+            # kein behaltener. Ein dorthin verschobener Termin zählt nicht (GR18).
             neu = [
                 erzeuge_termin(serie, tag)
                 for tag in termindaten(serie, ab, bis)
-                if tag not in behalten
+                if tag in ersetzt or tag not in belegt
             ]
             self._aktivitaeten.einfuegen_viele(neu)
             serie.generiert_bis = bis
@@ -276,7 +294,11 @@ class AktivitaetService:
                 )
                 if ab > bis:
                     continue
-                vorhanden = {t.datum for t in self._aktivitaeten.termine_der_serie(serie.id)}
+                vorhanden = {
+                    t.datum
+                    for t in self._aktivitaeten.termine_der_serie(serie.id)
+                    if _belegt_seinen_tag(t, serie.generiert_bis)
+                }
                 neu = [
                     erzeuge_termin(serie, tag)
                     for tag in termindaten(serie, ab, bis)

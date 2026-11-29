@@ -90,6 +90,16 @@ def _h(stunden: float) -> str:
     return text[:-2] if text.endswith(",0") else text
 
 
+def _h_genau(stunden: float) -> str:
+    """Stunden mit bis zu zwei Nachkommastellen ohne Nullen am Ende (z. B. „0,75“, „2“)."""
+    return zahl_text(stunden, 2).rstrip("0").rstrip(",")
+
+
+def _tage(anzahl: int) -> str:
+    """Anzahl der Tage mit passender Einzahl oder Mehrzahl („1 Tag“, „3 Tage“)."""
+    return f"{anzahl} Tag" if anzahl == 1 else f"{anzahl} Tage"
+
+
 def _h_unter(stunden: float, schwelle: float) -> str:
     """Wie ``_h``, aber ein Wert unter der Schwelle erscheint nie als Schwelle oder darüber.
 
@@ -225,7 +235,7 @@ def _r02(k: RegelKontext) -> list[Hinweis]:
             datenbasis=f"durchgeführte Aktivitäten im Bereich {bewegung.name}"
             " mit Bewegungsart Kraft",
             schwelle=f"{_h(schwelle)} Tage mit muskelkräftigender Aktivität",
-            wert=f"{tage} Tage",
+            wert=_tage(tage),
         )
     ]
 
@@ -284,7 +294,7 @@ def _r04(k: RegelKontext) -> list[Hinweis]:
                     datenbasis=f"durchgeführte Aktivitäten im Bereich {b.name} und dessen Soll",
                     zeitraum=zeitraum_mehrerer_wochen(wochen[0], wochen[-1]),
                     schwelle=f"weniger als {zahl_text(anteil * 100, 0)} % des Solls"
-                    f" ({_h(grenze)} h) in 3 Wochen in Folge",
+                    f" ({_h_genau(grenze)} h) in 3 Wochen in Folge",
                     wert=" · ".join(
                         f"{w.label()}: {_h_unter(i, grenze)} h"
                         for w, i in zip(wochen, ist, strict=True)
@@ -322,7 +332,7 @@ def _r05(k: RegelKontext) -> list[Hinweis]:
             " gemittelt je Tag",
             schwelle=f"mindestens {_h(schwelle)} Tage mit Ø Belastung ≥ {HOHE_BELASTUNG}"
             f" und Ø Erholung ≤ {GERINGE_ERHOLUNG}",
-            wert=f"{tage} Tage",
+            wert=_tage(tage),
         )
     ]
 
