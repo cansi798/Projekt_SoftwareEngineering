@@ -2,10 +2,10 @@
 %  3 Zusammenfassung der Testergebnisse
 %  Gefundene Fehler, Behebung, offene Punkte (-> technische Schulden in
 %  der Projektdokumentation).
-%  Zahlen aus dem Lauf vom 27.11.2026 (junit.xml, pytest-cov, ruff).
+%  Zahlen aus dem Lauf vom 29.11.2026 (junit.xml, pytest-cov, ruff).
 % =====================================================================
 \section{Zusammenfassung der Testergebnisse}\label{sec:testergebnisse}
-Dieses Kapitel fasst die Ergebnisse des Testlaufs vom 27.11.2026 zusammen. Es zeigt die Ergebnisse je Teststufe, die Zeilenabdeckung und die Messwerte der nichtfunktionalen Anforderungen. Danach beschreibt es die Fehler, die Tests und Reviews während der Entwicklung gefunden haben, und die Punkte, die noch offen sind.
+Dieses Kapitel fasst die Ergebnisse des Testlaufs vom 29.11.2026 zusammen. Es zeigt die Ergebnisse je Teststufe, die Zeilenabdeckung und die Messwerte der nichtfunktionalen Anforderungen. Danach beschreibt es die Fehler, die Tests und Reviews während der Entwicklung gefunden haben, und die Punkte, die noch offen sind.
 
 \subsection{Ergebnisübersicht}\label{sec:ergebnisuebersicht}
 Tabelle~\ref{tab:testergebnisse} zeigt das Ergebnis je Teststufe. Die Spalte \enquote{Testfälle} zählt die Testfälle des Protokolls, die Spalte \enquote{pytest-Tests} die einzeln ausgeführten automatisierten Tests einschließlich aller Ausprägungen parametrisierter Tests. Die Laufzeit ist die Summe der Einzelzeiten aus dem Testbericht von pytest.
@@ -22,19 +22,19 @@ Tabelle~\ref{tab:testergebnisse} zeigt das Ergebnis je Teststufe. Die Spalte \en
   \endhead
   \bottomrule
   \endfoot
-  Unit-Tests & 16 & 141 & 141 & 0 & 0,2~s \\
-  Integrationstests & 15 & 176 & 176 & 0 & 5,8~s \\
-  \quad davon Oberfläche & -- & 93 & 93 & 0 & 2,7~s \\
-  \quad davon Lasttests & 1 & 4 & 4 & 0 & 2,7~s \\
-  Systemtests & 10 & 9 + 1 manuell & 9 + 1 & 0 & 18,0~s \\
+  Unit-Tests & 16 & 143 & 143 & 0 & 0,1~s \\
+  Integrationstests & 18 & 238 & 238 & 0 & 7,4~s \\
+  \quad davon Oberfläche & -- & 148 & 148 & 0 & 4,4~s \\
+  \quad davon Lasttests & 1 & 4 & 4 & 0 & 2,6~s \\
+  Systemtests & 10 & 9 + 1 manuell & 9 + 1 & 0 & 15,3~s \\
   \midrule
-  Summe & 41 & 326 + 1 manuell & 326 + 1 & 0 & 24,0~s \\
+  Summe & 44 & 390 + 1 manuell & 390 + 1 & 0 & 24,2~s \\
 \end{longtable}
 \quelle{Eigene Darstellung.}
 
-Alle 326 automatisierten Tests haben bestanden. Kein Test wurde übersprungen, und es gab keine Fehler beim Aufbau der Tests. Der manuelle Testfall TC-S-10 hat ebenfalls bestanden, mit der in Abschnitt~\ref{sec:fehler} genannten Einschränkung. Der gesamte Lauf mit Abdeckungsmessung dauerte 25,6~s. Gut ein Drittel davon entfällt auf TC-S-07, der zehn Python-Prozesse nacheinander startet und hart beendet (8,8~s). Die Unit-Tests brauchen zusammen nur etwa 0,2~s und lassen sich deshalb nach jeder Änderung ausführen.
+Alle 390 automatisierten Tests haben bestanden. Kein Test wurde übersprungen, und es gab keine Fehler beim Aufbau der Tests. Der manuelle Testfall TC-S-10 hat ebenfalls bestanden, mit der in Abschnitt~\ref{sec:fehler} genannten Einschränkung. Der gesamte Lauf mit Abdeckungsmessung dauerte 25,6~s. Knapp ein Drittel davon entfällt auf TC-S-07, der zehn Python-Prozesse nacheinander startet und hart beendet (7,4~s). Die Unit-Tests brauchen zusammen nur etwa 0,1~s und lassen sich deshalb nach jeder Änderung ausführen.
 
-Die Zahl der Tests je Stufe spiegelt die Architektur wider. Die meisten Unit-Tests betreffen die Regeln (33) und die Gültigkeitsregeln (48 einschließlich Parametrisierung), weil dort die meisten Fallunterscheidungen der Spezifikation liegen. Die Integrationstests verteilen sich auf alle Anwendungsservices und alle Seiten der Oberfläche. Die neun automatisierten Systemtests decken die Abläufe ab, die die Prüfkriterien der nichtfunktionalen Anforderungen verlangen, und zusätzlich die beiden wichtigsten Nutzungsabläufe: den ersten Start mit Demodaten und das Erfassen einer Aktivität. 53 der 326 Tests kamen erst nach der Abschlussprüfung der Software hinzu (TC-U-16, TC-I-12 bis TC-I-15 und ein Test in TC-I-08). 44 davon sind Oberflächentests, weil die meisten gefundenen Fehler die Oberfläche betrafen.
+Die Zahl der Tests je Stufe spiegelt die Architektur wider. Die meisten Unit-Tests betreffen die Regeln (33) und die Gültigkeitsregeln (48 einschließlich Parametrisierung), weil dort die meisten Fallunterscheidungen der Spezifikation liegen. Die Integrationstests verteilen sich auf alle Anwendungsservices und alle Seiten der Oberfläche. Die neun automatisierten Systemtests decken die Abläufe ab, die die Prüfkriterien der nichtfunktionalen Anforderungen verlangen, und zusätzlich die beiden wichtigsten Nutzungsabläufe: den ersten Start mit Demodaten und das Erfassen einer Aktivität. 117 der 390 Tests kamen erst durch die beiden Abschlussprüfungen der Software hinzu (TC-U-16, TC-I-12 bis TC-I-18 und ein Test in TC-I-08). 99 davon sind Oberflächentests, weil die meisten gefundenen Fehler die Oberfläche betrafen.
 
 \subsection{Abdeckung und Messwerte}\label{sec:abdeckung}
 Tabelle~\ref{tab:abdeckung} zeigt die Zeilenabdeckung, die pytest-cov im vollständigen Lauf gemessen hat. Für NFA07 zählt die Abdeckung der Bewertungs- und Regellogik durch die Unit-Tests allein. Sie wurde deshalb zusätzlich in einem Lauf nur mit \texttt{tests/unit} gemessen.
@@ -51,21 +51,21 @@ Tabelle~\ref{tab:abdeckung} zeigt die Zeilenabdeckung, die pytest-cov im vollst�
   \endhead
   \bottomrule
   \endfoot
-  \multicolumn{4}{@{}l}{\textit{Alle Tests (326)}} \\*
-  \texttt{balanceos} gesamt & 4.157 & 173 & 96~\% \\
-  \quad Domäne (\texttt{domaene}) & 621 & 6 & 99~\% \\
-  \quad Anwendung (\texttt{anwendung}) & 544 & 8 & 99~\% \\
+  \multicolumn{4}{@{}l}{\textit{Alle Tests (390)}} \\*
+  \texttt{balanceos} gesamt & 4.265 & 162 & 96~\% \\
+  \quad Domäne (\texttt{domaene}) & 625 & 6 & 99~\% \\
+  \quad Anwendung (\texttt{anwendung}) & 555 & 8 & 99~\% \\
   \quad Persistenz (\texttt{persistenz}) & 257 & 4 & 98~\% \\
-  \quad Präsentation (\texttt{praesentation}) & 2.730 & 151 & 94~\% \\
+  \quad Präsentation (\texttt{praesentation}) & 2.823 & 140 & 95~\% \\
   \midrule
-  \multicolumn{4}{@{}l}{\textit{Nur Unit-Tests (141), Prüfkriterium NFA07}} \\*
+  \multicolumn{4}{@{}l}{\textit{Nur Unit-Tests (143), Prüfkriterium NFA07}} \\*
   \texttt{domaene/bewertung.py} & 41 & 0 & 100~\% \\
-  \texttt{domaene/regeln.py} & 183 & 4 & 98~\% \\
-  Domäne gesamt & 621 & 7 & 99~\% \\
+  \texttt{domaene/regeln.py} & 187 & 4 & 98~\% \\
+  Domäne gesamt & 625 & 7 & 99~\% \\
 \end{longtable}
 \quelle{Eigene Darstellung.}
 
-Die Bewertungs- und Regellogik liegt mit 100~\% und 98~\% deutlich über dem Grenzwert von 80~\%. Die niedrigste Abdeckung hat die Präsentationsschicht. Die Startfunktion in \texttt{praesentation/app.py} (81~\%) und \texttt{\_\_main\_\_.py} (0~\%) werden zwar in TC-S-08 ausgeführt, aber in einem eigenen Prozess, den pytest-cov nicht misst. Die übrigen Lücken liegen vor allem im Wochenkalender (89~\%) bei Doppelklick, Tooltip und dem Zeichnen ausgefallener Termine sowie in Dashboard und Erfassungsdialog (je 92~\%).
+Die Bewertungs- und Regellogik liegt mit 100~\% und 98~\% deutlich über dem Grenzwert von 80~\%. Die niedrigste Abdeckung hat die Präsentationsschicht. Die Startfunktion in \texttt{praesentation/app.py} (81~\%) und \texttt{\_\_main\_\_.py} (0~\%) werden zwar in TC-S-08 ausgeführt, aber in einem eigenen Prozess, den pytest-cov nicht misst. Die übrigen Lücken liegen vor allem im Wochenkalender (89~\%) bei Doppelklick, Tooltip und dem Zeichnen ausgefallener Termine sowie im Dashboard und im Liniendiagramm der Statistik (je 92~\%).
 
 Für NFA02 verlangt das Prüfkriterium, dass alle Zeilen der Tabelle \enquote{Gültigkeitsregeln für Eingabefelder} des Spezifikationsdokuments durch bestandene Testfälle abgedeckt sind. Tabelle~\ref{tab:validierungsabdeckung} ordnet die 26 Zeilen den Testfällen zu.
 
@@ -104,36 +104,36 @@ Tabelle~\ref{tab:nfa-messwerte} stellt für jede nichtfunktionale Anforderung de
 \begin{longtable}{@{}L{1.4cm}L{4.8cm}L{4.9cm}L{2.0cm}L{2.2cm}@{}}
   \caption{Messwerte der nichtfunktionalen Anforderungen}\label{tab:nfa-messwerte}\\
   \toprule
-  \textbf{NFA} & \textbf{Grenzwert} & \textbf{Messwert am 27.11.2026} & \textbf{Testfall} & \textbf{Ergebnis} \\
+  \textbf{NFA} & \textbf{Grenzwert} & \textbf{Messwert am 29.11.2026} & \textbf{Testfall} & \textbf{Ergebnis} \\
   \midrule
   \endfirsthead
   \toprule
-  \textbf{NFA} & \textbf{Grenzwert} & \textbf{Messwert am 27.11.2026} & \textbf{Testfall} & \textbf{Ergebnis} \\
+  \textbf{NFA} & \textbf{Grenzwert} & \textbf{Messwert am 29.11.2026} & \textbf{Testfall} & \textbf{Ergebnis} \\
   \midrule
   \endhead
   \bottomrule
   \endfoot
   NFA01 & kein englischer Standardtext; 100~\% der Eingabefelder beschriftet; Erfassung mit 1~Klick & 0 Verstöße; 7 von 7 Seiten mit 1~Klick & TC-S-09 & erfüllt \\
   NFA02 & 100~\% der Zeilen der Validierungstabelle & 26 von 26 Zeilen & TC-U-09 bis TC-U-11, TC-I-03, TC-I-14, TC-S-03 & erfüllt \\
-  NFA03 & Start höchstens 5~s; Dashboard bei 3.000 Aktivitäten höchstens 1~s & Start 0,82~s; Dashboard 5~ms & TC-S-08, TC-I-11 & erfüllt \\
+  NFA03 & Start höchstens 5~s; Dashboard bei 3.000 Aktivitäten höchstens 1~s & Start 0,69~s; Dashboard 6~ms & TC-S-08, TC-I-11 & erfüllt \\
   NFA04 & 0 Verluste in 10 Versuchen & 0 von 10 verloren; Integritätsprüfung \enquote{ok} & TC-S-07 & erfüllt \\
   NFA05 & 0 Netzwerkzugriffe; 0 Nutzdaten nach dem Löschen & 0 Zugriffe; 0 Datensätze in 6 Tabellen & TC-S-06, TC-S-05 & erfüllt \\
   NFA06 & 100~\% der Rechenbeispiele & 3 von 3 & TC-U-01 & erfüllt \\
   NFA07 & Zeilenabdeckung mindestens 80~\% & \texttt{bewertung.py} 100~\%, \texttt{regeln.py} 98~\% & TC-U-14 & erfüllt \\
-  NFA08 & 0 Befunde; 100~\% Docstrings & 0 Befunde; 312 von 312 & TC-U-15 & erfüllt \\
-  NFA09 & Hauptfenster nach höchstens 10~s ohne installiertes Python & 3,8~s, 3,3~s und 3,2~s auf einem Rechner mit Python & TC-S-10 & vorläufig erfüllt \\
+  NFA08 & 0 Befunde; 100~\% Docstrings & 0 Befunde; 317 von 317 & TC-U-15 & erfüllt \\
+  NFA09 & Hauptfenster nach höchstens 10~s ohne installiertes Python & 3,8~s, 3,3~s und 3,2~s am 27.11.2026 auf einem Rechner mit Python & TC-S-10 & vorläufig erfüllt \\
   NFA10 & UTF-8 mit BOM, Semikolon, 16 Spalten je Zeile; JSON gültig & alle Bedingungen erfüllt & TC-S-04 & erfüllt \\
   NFA11 & 10 von 10 Regeln vollständig begründet & 10 von 10 & TC-U-08 & erfüllt \\
-  NFA12 & Dashboard und Statistik je höchstens 2~s; Datei unter 50~MB & Dashboard 5~ms; Statistik 10~ms; 3,2~MB & TC-I-11 & erfüllt \\
+  NFA12 & Dashboard und Statistik je höchstens 2~s; Datei unter 50~MB & Dashboard 5~ms; Statistik 6~ms; 3,2~MB & TC-I-11 & erfüllt \\
 \end{longtable}
 \quelle{Eigene Darstellung.}
 
-Die Leistungswerte liegen weit unter den Grenzwerten. Die Lasttests messen die Neuberechnung im Auswertungsservice, also Wochenbewertung, Hinweise und Verlauf. Das Zeichnen der Oberfläche ist darin nicht enthalten. Die Werte stammen aus einem einzelnen Lauf und schwanken von Lauf zu Lauf um einige Millisekunden. Die Dauer hängt kaum von der Gesamtzahl der Aktivitäten ab, weil der Auswertungsservice aus der Datenbank nur die Aktivitäten der benötigten Wochen liest. Die Startzeit von 0,82~s gilt für den Start mit \texttt{python -m balanceos}. Die ausführbare Datei braucht etwa 3 bis 4~s, weil sie ihre Laufzeitumgebung bei jedem Start in einen temporären Ordner entpackt.
+Die Leistungswerte liegen weit unter den Grenzwerten. Die Lasttests messen die Neuberechnung im Auswertungsservice, also Wochenbewertung, Hinweise und Verlauf. Das Zeichnen der Oberfläche ist darin nicht enthalten. Die Werte stammen aus einem einzelnen Lauf und schwanken von Lauf zu Lauf um einige Millisekunden. Die Dauer hängt kaum von der Gesamtzahl der Aktivitäten ab, weil der Auswertungsservice aus der Datenbank nur die Aktivitäten der benötigten Wochen liest. Die Startzeit von 0,69~s gilt für den Start mit \texttt{python -m balanceos}. Die ausführbare Datei braucht etwa 3 bis 4~s, weil sie ihre Laufzeitumgebung bei jedem Start in einen temporären Ordner entpackt.
 
 \subsection{Gefundene Fehler und offene Punkte}\label{sec:fehler}
-Im abschließenden Lauf ist kein Test fehlgeschlagen. Während der Entwicklung haben Tests und Reviews jedoch mehrere Fehler gefunden. Tabelle~\ref{tab:fehler} beschreibt sie mit Ursache und Behebung. Zu jedem behobenen Fehler gibt es einen Regressionstest, der sein erneutes Auftreten erkennt. Die Angaben lassen sich in der Versionsgeschichte des Repositorys nachvollziehen (Commits \texttt{7bf7a31} vom 23.11.2026 sowie \texttt{69ca627}, \texttt{7ccd33a} und \texttt{64d7188} vom 27.11.2026).
+Im abschließenden Lauf ist kein Test fehlgeschlagen. Während der Entwicklung haben Tests und Reviews jedoch mehrere Fehler gefunden. Tabelle~\ref{tab:fehler} beschreibt sie mit Ursache und Behebung. Zu jedem behobenen Fehler gibt es einen Regressionstest, der sein erneutes Auftreten erkennt. Die Angaben lassen sich in der Versionsgeschichte des Repositorys nachvollziehen (Commits \texttt{7bf7a31} vom 23.11.2026 sowie \texttt{69ca627}, \texttt{7ccd33a} und \texttt{64d7188} vom 27.11.2026 sowie \texttt{8ba27d0} und \texttt{ea3d2a8} vom 29.11.2026).
 
-Die Fehler F6 bis F13 fand die Abschlussprüfung der Software in Phase~3, nachdem alle automatisierten Tests bereits bestanden hatten. Dabei wurde die laufende Anwendung in Bedienabläufen über mehrere Schritte geprüft, zum Beispiel einen Serientermin verschieben und die Änderung danach auf alle zukünftigen Termine anwenden. Solche Abfolgen deckten die automatisierten Tests bis dahin nicht ab. Jeder Fehler wurde zuerst als fehlschlagender Test nachgestellt und erst danach behoben. F14 kam nach der Abschlussprüfung hinzu.
+Die Fehler F6 bis F13 fand die Abschlussprüfung der Software in Phase~3, nachdem alle automatisierten Tests bereits bestanden hatten. Dabei wurde die laufende Anwendung in Bedienabläufen über mehrere Schritte geprüft, zum Beispiel einen Serientermin verschieben und die Änderung danach auf alle zukünftigen Termine anwenden. Solche Abfolgen deckten die automatisierten Tests bis dahin nicht ab. Jeder Fehler wurde zuerst als fehlschlagender Test nachgestellt und erst danach behoben. F14 kam nach der Abschlussprüfung hinzu. Eine zweite Abschlussprüfung am 29.11.2026 untersuchte die laufende Anwendung erneut. Der Schwerpunkt lag auf den gerade geänderten Stellen, auf den Fenstergrößen von 960 bis 1.280 Pixeln und auf Abläufen, die mit Datenverlust enden können, etwa dem Programmende mit ungespeicherter Reflexion. Sie fand die Fehler F15 bis F18, die ebenfalls zuerst als fehlschlagende Tests nachgestellt wurden. Die Berechnungen, Regelschwellen, Exporte und die Integrität der Datenbank bestätigte sie ohne Befund, auch mit 31.820 Aktivitäten.
 
 \begin{longtable}{@{}L{0.7cm}L{4.4cm}L{4.6cm}L{6.0cm}@{}}
   \caption{Gefundene und behobene Fehler}\label{tab:fehler}\\
@@ -174,9 +174,17 @@ Die Fehler F6 bis F13 fand die Abschlussprüfung der Software in Phase~3, nachde
   F13 & Kleinere Fehler in Texten und Darstellung: 6,98~h erschien in R03 als \enquote{7 h}; Einzahl fehlte (\enquote{1 Aktivitäten}, \enquote{Noch offen: 1 Aussagen.}); das Dashboard zeigte einen Strich statt \enquote{zu wenig Daten} und keine Abweichung Ist $-$ Soll; Meldungen am Feld fehlten für Leitfragen, Löschbestätigung und Lebensbereich; die Wochenansicht zeigte den Überlauf vom Sonntag der Vorwoche nicht. & Verschiedene Einzelursachen in Regeltexten, Seiten und Wochenkalender. & Einzeln behoben. Tests in TC-U-16, TC-I-14 und TC-I-15; angepasst wurden \pyt{test_mindestgroesse}, \pyt{test_unzureichende_daten_zeigen_zu_wenig_daten} und TC-S-02. \\
   \midrule
   F14 & Im CSV-Export konnte ein Titel wie \enquote{=SUMME(1;2)} beim Öffnen in einer Tabellenkalkulation als Formel ausgeführt werden. & Textfelder wurden unverändert geschrieben. & Bereichsname, Titel und Notiz erhalten ein vorangestelltes Apostroph, wenn sie mit =, +, -, @, Tabulator oder Wagenrücklauf beginnen. Test \pyt{test_csv_textfelder_mit_formelzeichen_erhalten_apostroph} (TC-I-08). \\
+  \midrule
+  F15 & Serien: Wurde ein Termin auf einen anderen Termintag derselben Serie verschoben und die Serie danach geändert, fehlte am Zieltag der reguläre Termin. Eine Serie mit Beginn hinter dem 52-Wochen-Horizont speicherte die eingegebene Vorlage nicht. & Die Serienänderung behielt alle Tage, an denen ein bearbeiteter Termin lag, also auch das neue Datum des verschobenen Termins. Für eine Serie hinter dem Horizont gab es noch kein Termindatum, an das die Vorlage hätte angehängt werden können. & Ein verschobener Termin belegt seinen neuen Tag nicht mehr; die Serie erzeugt dort ihren regulären Termin (GR18, GR19). Eine Vorlage hinter dem Horizont wird sofort als erster Termin gespeichert (US07). Tests in TC-I-16. \\
+  \midrule
+  F16 & Ungespeicherte Reflexion: Beim Programmende ging sie ohne Rückfrage verloren. Nach \enquote{Alle Daten löschen} kam die Rückfrage zu spät, und \enquote{Speichern} schrieb den Entwurf in die geleerte Datenbank. Die Rückfrage erschien auch, wenn der Text wieder dem gespeicherten entsprach, und die Meldung der Demodaten nannte nach \enquote{Abbrechen} die falsche Woche. & Das Hauptfenster prüfte beim Schließen nichts. Die Seite merkte sich nur, ob getippt wurde, nicht, ob die Eingaben vom gespeicherten Stand abweichen. Löschen und Demodaten werteten das Ergebnis der Rückfrage nicht aus. & Das Schließen stellt dieselbe Rückfrage wie der Wochenwechsel; bei Abbrechen bleibt das Fenster offen. Nach dem Löschen verwirft die Seite Entwürfe ohne Rückfrage (US17). Die Rückfrage erscheint nur bei echter Abweichung, die Meldung nennt die angezeigte Woche. Tests in TC-I-17. \\
+  \midrule
+  F17 & Dialog \enquote{Aktivität}: \enquote{Termin überspringen} löschte auch durchgeführte Termine mit Bewertung und Notiz. Wurde das Datum geändert, blieb der alte Wochentag für die Wiederholung vorausgewählt, sodass die Serie an einem anderen Tag lief als der erste Termin. & Die Sperre aus F8 galt nur für die Seite \enquote{Aktivitäten}. Die Vorauswahl des Wochentags wurde nur beim Öffnen gesetzt. & Dialog, Seite und Service lassen nur geplante Termine überspringen (US08). Die Vorauswahl folgt dem Datum, bis die Nutzer:in selbst Wochentage wählt (US07). Tests in TC-I-16. \\
+  \midrule
+  F18 & Darstellung und Texte: Bei 960 Pixeln Breite waren Reflexion und Regeltabelle rechts abgeschnitten, ohne Bildlaufleiste, und die Titelspalte der Seite \enquote{Aktivitäten} schrumpfte auf etwa 30 Pixel. \enquote{\&} fehlte in der Statistik-Legende. Die Spalte \enquote{Ist − Soll} passte nicht immer zu den angezeigten Werten (\enquote{0,8 / 3 h} neben \enquote{−2,3 h}). Die Wochenansicht zählte deaktivierte Bereiche mit. An gesperrten Schaltflächen dreier Dialoge fehlte der Hinweis auf das offene Feld. Einzahl fehlte (\enquote{1 Aktivitäten exportiert.}, \enquote{1 Tage}), und die Schwelle von R04 erschien gerundet (0,8 statt 0,75~h). & Die horizontale Bildlaufleiste war abgeschaltet, die Titelspalte bekam nur den Restplatz. Qt liest \enquote{\&} als Tastenkürzel. Die Abweichung wurde aus ungerundeten Werten berechnet. Verschiedene Einzelursachen in Wochenansicht, Dialogen und Regeltexten. & Bildlaufleiste bei Bedarf, Titelspalte mindestens 20 Zeichen breit, \enquote{\&} maskiert, Abweichung aus den angezeigten Werten, Summe nur aktiver Bereiche (GR14) mit Kennzeichnung \enquote{(deaktiviert)} in der Legende, Hinweistexte und Einzahl ergänzt. Tests in TC-U-16 und TC-I-18; angepasst wurde TC-S-02 (\enquote{1 von 1 Aktivität}). \\
 \end{longtable}
 \quelle{Eigene Darstellung.}
 
 Ein weiteres Problem betraf das Testwerkzeug selbst. Die Funktion \texttt{QTest.keyClicks} von Qt~6.12 bricht den Prozess ab, wenn sie ein Zeichen ohne eigene Qt-Taste eingeben soll, etwa \enquote{ü} oder das deutsche Anführungszeichen. Die Systemtests senden solche Zeichen deshalb als Tastenereignis mit Text an das Feld, so wie es eine Tastatur mit deutschem Layout erzeugt (Hilfsfunktion \texttt{zeichen\_eingeben}). Die Anwendung selbst war davon nicht betroffen.
 
-Die Aussagekraft der Tests hat Grenzen. TC-S-10 lief nur auf dem Entwicklungsrechner, auf dem Python installiert ist. Die ausführbare Datei nutzt dieses Python nicht, der Nachweis auf einem Rechner ohne Python fehlt aber. NFA09 gilt deshalb nur als vorläufig erfüllt. Einen Usability-Test mit Personen aus der Zielgruppe gab es nicht, und die Oberflächentests laufen ohne sichtbaren Bildschirm. Außerdem zeigen die Tests nur, dass Scores und Hinweise der Spezifikation entsprechen, nicht, dass der Score die Balance einer Person treffend abbildet. Die Projektdokumentation führt diese Punkte im Kapitel \enquote{Anforderungserfüllung und technische Schulden} als TD02 bis TD04 und bewertet sie im Fazit.
+Die Aussagekraft der Tests hat Grenzen. TC-S-10 lief nur auf dem Entwicklungsrechner, auf dem Python installiert ist. Die ausführbare Datei nutzt dieses Python nicht, der Nachweis auf einem Rechner ohne Python fehlt aber. NFA09 gilt deshalb nur als vorläufig erfüllt. Seit dem 29.11.2026 blockiert außerdem die intelligente App-Steuerung (Smart App Control) von Windows~11 auf dem Entwicklungsrechner unsignierte Programme; am 27.11.2026 hatte sie die Datei noch zugelassen. Die mit den Korrekturen F15 bis F18 neu erstellte ausführbare Datei ließ sich dort deshalb nicht mehr starten. TC-S-10 bezieht sich auf die Fassung vom 27.11.2026, den Programmablauf der neuen Fassung prüften die automatisierten Tests mit \texttt{python -m balanceos} (TC-S-08). Auf Rechnern mit aktiver App-Steuerung startet \Projektname{} nach Variante~B der Benutzeranleitung aus dem Quellcode. Einen Usability-Test mit Personen aus der Zielgruppe gab es nicht, und die Oberflächentests laufen ohne sichtbaren Bildschirm. Außerdem zeigen die Tests nur, dass Scores und Hinweise der Spezifikation entsprechen, nicht, dass der Score die Balance einer Person treffend abbildet. Die Projektdokumentation führt diese Punkte im Kapitel \enquote{Anforderungserfüllung und technische Schulden} als TD02 bis TD04 und bewertet sie im Fazit.

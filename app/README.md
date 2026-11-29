@@ -43,7 +43,7 @@ Die Oberflächentests laufen mit pytest-qt ohne sichtbare Fenster (`tests/confte
 
 ## Ausführbare Datei (ohne Python)
 
-`release/BalanceOS.exe` ist eine einzelne ausführbare Datei für Windows 10/11 (64 Bit). Sie enthält Python, PySide6 und die Anwendung; eine Installation ist nicht nötig. Doppelklick startet BalanceOS. Die exe ist nicht digital signiert, deshalb kann Windows SmartScreen beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“). Lässt Windows den Start nicht zu, startet BalanceOS wie oben beschrieben mit `python -m balanceos`.
+`release/BalanceOS.exe` ist eine einzelne ausführbare Datei für Windows 10/11 (64 Bit). Sie enthält Python, PySide6 und die Anwendung; eine Installation ist nicht nötig. Doppelklick startet BalanceOS. Die exe ist nicht digital signiert, deshalb kann Windows SmartScreen beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“). Lässt Windows den Start nicht zu, etwa weil die intelligente App-Steuerung (Smart App Control) unsignierte Programme blockiert, startet BalanceOS wie oben beschrieben mit `python -m balanceos`.
 
 Neu bauen (im Ordner `app/`, mit installierten Entwicklungswerkzeugen):
 

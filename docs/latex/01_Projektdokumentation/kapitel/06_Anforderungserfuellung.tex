@@ -9,7 +9,7 @@
 Dieses Kapitel zeigt, welche Anforderungen aus dem Anforderungsdokument umgesetzt sind und wie ihre Erfüllung nachgewiesen wird. Danach folgen die technischen Schulden, also bekannte Lücken und Vereinfachungen, die bei einer Weiterentwicklung zu beheben wären. Die Änderungen an Anforderungen und Spezifikation stehen in Kapitel~\ref{sec:aenderungen}.
 
 \subsection{Umsetzungsstand der Anforderungen}
-Eine Anforderung gilt als umgesetzt, wenn die Anwendung sie erfüllt und alle Testfälle bestanden haben, die sie prüfen. Grundlage ist der Testlauf vom 27.11.2026 mit 41 protokollierten Testfällen. Welche Testfälle eine einzelne User Story oder nichtfunktionale Anforderung prüfen, zeigt die Nachverfolgbarkeitstabelle im Testdokument. Tabelle~\ref{tab:erfuellung} fasst das Ergebnis nach Anforderungsgruppen zusammen.
+Eine Anforderung gilt als umgesetzt, wenn die Anwendung sie erfüllt und alle Testfälle bestanden haben, die sie prüfen. Grundlage ist der Testlauf vom 29.11.2026 mit 44 protokollierten Testfällen. Welche Testfälle eine einzelne User Story oder nichtfunktionale Anforderung prüfen, zeigt die Nachverfolgbarkeitstabelle im Testdokument. Tabelle~\ref{tab:erfuellung} fasst das Ergebnis nach Anforderungsgruppen zusammen.
 
 \begingroup
 \setstretch{1.0}
@@ -37,7 +37,7 @@ Eine Anforderung gilt als umgesetzt, wenn die Anwendung sie erfüllt und alle Te
 
 Alle 18 Must- und alle vier Should-Stories sind vollständig umgesetzt. Gekürzt wurde keine Funktion, auch nicht die Should-Funktionen des letzten Inkrements, die der Notfallplan zu RI01 zum Streichen vorgesehen hatte. US15 (Balance-Kompass) wird nur durch einen Integrationstest geprüft, weil die Seite ausschließlich Texte anzeigt und keine Eingaben verarbeitet.
 
-Elf der zwölf nichtfunktionalen Anforderungen sind mit den Prüfkriterien aus dem Anforderungsdokument nachgewiesen. NFA09 verlangt den Start der ausführbaren Datei auf einem Rechner ohne Python. Gemessen wurde bisher nur auf dem Entwicklungsrechner. Die Datei bringt zwar eine eigene Laufzeitumgebung mit, der Nachweis auf einem zweiten Rechner fehlt aber. Deshalb gilt NFA09 nur als vorläufig erfüllt.
+Elf der zwölf nichtfunktionalen Anforderungen sind mit den Prüfkriterien aus dem Anforderungsdokument nachgewiesen. NFA09 verlangt den Start der ausführbaren Datei auf einem Rechner ohne Python. Gemessen wurde bisher nur auf dem Entwicklungsrechner. Die Datei bringt zwar eine eigene Laufzeitumgebung mit, der Nachweis auf einem zweiten Rechner fehlt aber. Deshalb gilt NFA09 nur als vorläufig erfüllt. Hinzu kommt, dass die intelligente App-Steuerung von Windows~11 den Start der unsignierten Datei auf dem Entwicklungsrechner seit dem 29.11.2026 blockiert. Die letzte Messung stammt deshalb vom 27.11.2026, die Korrekturen danach prüfen die automatisierten Tests mit \texttt{python -m balanceos} (TD01).
 
 \subsection{Technische Schulden}
 Technische Schulden sind bewusst in Kauf genommene Lücken, die das Ergebnis heute nicht verfälschen, eine Weiterentwicklung aber erschweren. Tabelle~\ref{tab:schulden} nennt für jede Schuld die Ursache, die Auswirkung und eine mögliche Behebung.
@@ -57,10 +57,10 @@ Technische Schulden sind bewusst in Kauf genommene Lücken, die das Ergebnis heu
   \endhead
   \bottomrule
   \endfoot
-  TD01 & Die ausführbare Datei ist nicht digital signiert, weil ein Zertifikat für ein Studienprojekt nicht verfügbar war. & Windows kann beim ersten Start warnen; Unternehmensrichtlinien können den Start verhindern. Variante~B der Benutzeranleitung umgeht das. & Signieren mit einem Code-Signing-Zertifikat oder Verteilung über einen Installer aus einer vertrauenswürdigen Quelle. \\
+  TD01 & Die ausführbare Datei ist nicht digital signiert, weil ein Zertifikat für ein Studienprojekt nicht verfügbar war. & Windows kann beim ersten Start warnen. Unternehmensrichtlinien oder die intelligente App-Steuerung von Windows~11 können den Start ganz verhindern, auf dem Entwicklungsrechner seit dem 29.11.2026. Variante~B der Benutzeranleitung startet die Anwendung dann aus dem Quellcode. & Signieren mit einem Code-Signing-Zertifikat oder Verteilung über einen Installer aus einer vertrauenswürdigen Quelle. \\
   TD02 & NFA09 nennt Windows~10 und~11 ohne installiertes Python. Getestet wurde nur auf dem Entwicklungsrechner mit Windows~11, auf dem Python installiert ist. & Die exe bringt ihre eigene Laufzeitumgebung mit; Abweichungen auf anderen Rechnern sind trotzdem nicht ausgeschlossen. & TC-S-10 auf einem Rechner ohne Python und auf einem Rechner mit Windows~10 wiederholen. \\
   TD03 & NFA01 wird über messbare Merkmale der Oberfläche geprüft, nicht mit Testpersonen. & Ob die Oberfläche ohne Anleitung verständlich ist, bleibt unbelegt. & Usability-Test mit fünf Personen aus der Zielgruppe und Aufgaben aus den Kernprozessen. \\
-  TD04 & Die Oberflächentests laufen ohne sichtbaren Bildschirm (Qt-Plattform \texttt{offscreen}). & Darstellungsfehler bei hoher Bildschirmskalierung bleiben unentdeckt; kleine Fenster prüft nur ein Test der Mindestgröße. & Stichprobenartige Sichtprüfung bei 125~\% und 150~\% Skalierung, ergänzt um Bildvergleichstests. \\
+  TD04 & Die Oberflächentests laufen ohne sichtbaren Bildschirm (Qt-Plattform \texttt{offscreen}). & Darstellungsfehler bei hoher Bildschirmskalierung bleiben unentdeckt. Kleine Fenster von 960 bis 1.280 Pixeln Breite prüfen die Tests nur über die Größe der Bedienelemente, nicht über das sichtbare Bild. & Stichprobenartige Sichtprüfung bei 125~\% und 150~\% Skalierung, ergänzt um Bildvergleichstests. \\
   TD05 & Es gibt keine automatische Datensicherung; gesichert wird nur über den manuellen Export. & Ein defekter Datenträger führt zum Verlust aller Einträge seit dem letzten Export. & Wöchentliche Sicherungskopie der Datenbankdatei mit einstellbarem Speicherort. \\
   TD06 & Die Demodaten nutzen das Standard-Wunschprofil und nicht das angepasste Profil der Persona Sarah Keller. & Einige Werte der Demowoche weichen von den Beispielen im Spezifikationsdokument ab, etwa beim Bereich Arbeit. & Wunschprofil der Persona beim Laden der Demodaten mit setzen. \\
 \end{longtable}
