@@ -15,6 +15,10 @@ from balanceos.persistenz.repo_aktivitaeten import AktivitaetRepository, SerieRe
 from balanceos.persistenz.repo_bereiche import LebensbereichRepository
 
 M_KEINE_SERIE = "Nur Termine einer Wiederholungsserie können übersprungen werden."
+M_NICHT_GEPLANT = (
+    "Nur geplante Termine einer Serie können übersprungen werden. Durchgeführte oder "
+    "ausgefallene Termine lassen sich über „Löschen“ entfernen."
+)
 STANDARD_DAUER = 60
 
 
@@ -269,12 +273,15 @@ class AktivitaetService:
         """Überspringt einen einzelnen Termin einer Serie (US08, GR18).
 
         Raises:
-            RegelVerletzung: wenn die Aktivität zu keiner Serie gehört.
+            RegelVerletzung: wenn die Aktivität zu keiner Serie gehört oder nicht
+                mehr geplant ist (durchgeführt oder ausgefallen).
         """
         a = self._aktivitaeten.nach_id(aktivitaet_id)
         serie = self._serien.nach_id(a.serie_id) if a and a.serie_id else None
         if a is None or serie is None:
             raise RegelVerletzung(M_KEINE_SERIE)
+        if a.status is not Aktivitaetsstatus.GEPLANT:
+            raise RegelVerletzung(M_NICHT_GEPLANT)
         self.loeschen(a.id)
 
     def horizont_fortschreiben(self) -> int:

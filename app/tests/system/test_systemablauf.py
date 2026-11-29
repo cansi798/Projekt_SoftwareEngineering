@@ -486,7 +486,7 @@ def test_ts02_aktivitaet_erfassen_und_auswerten(qtbot, fenster, bediener, kontex
     assert liste.tabelle.item(0, 3).text() == "Joggen im Park"
     assert liste.tabelle.item(0, 2).text() == "Bewegung"
     assert liste.tabelle.item(0, 4).text().startswith("45 min")
-    assert liste.anzahl_label.text() == "1 von 1 Aktivitäten"
+    assert liste.anzahl_label.text() == "1 von 1 Aktivität"
 
     # Wochenansicht zeigt einen Block für die Aktivität.
     woche = seite_waehlen(qtbot, fenster, 1)

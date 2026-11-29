@@ -24,6 +24,11 @@ BETROFFEN = [
     "Einstellungen, ausgeblendete Hinweise und abgeschaltete Regeln",
 ]
 
+T_GESPERRT = f"Noch nicht gültig: Bestätigung (bitte {LOESCHWORT} eingeben)"
+"""Hinweistext an der gesperrten Schaltfläche „Endgültig löschen“."""
+T_FREI = "Alle Daten endgültig löschen"
+"""Hinweistext an der freigegebenen Schaltfläche."""
+
 
 class LoeschenDialog(QDialog):
     """Löscht nach Eingabe von „LÖSCHEN“ alle Nutzdaten und zeigt danach das Dashboard."""
@@ -72,6 +77,7 @@ class LoeschenDialog(QDialog):
         self.loeschen_knopf.setObjectName("gefahr")
         self.loeschen_knopf.setAutoDefault(False)
         self.loeschen_knopf.setEnabled(False)
+        self.loeschen_knopf.setToolTip(T_GESPERRT)
         knoepfe.addWidget(self.abbrechen_knopf)
         knoepfe.addWidget(self.loeschen_knopf)
         layout.addLayout(knoepfe)
@@ -89,9 +95,16 @@ class LoeschenDialog(QDialog):
         fehler = pruefe_loeschbestaetigung(text)
         markiere(self.eingabe, self.fehler_label, fehler[0].meldung if fehler and text else None)
         self.loeschen_knopf.setEnabled(not fehler)
+        self.loeschen_knopf.setToolTip(T_GESPERRT if fehler else T_FREI)
 
     def _loeschen(self) -> None:
+        """Löscht alle Daten und zeigt danach die aktuelle Woche im Dashboard.
+
+        Ungespeicherte Reflexionen werden ohne Rückfrage verworfen: Die Nutzer:in hat
+        ausdrücklich alles gelöscht, ein alter Entwurf darf nicht zurück in die Datenbank.
+        """
         self._kontext.daten.alle_daten_loeschen(self.eingabe.text())
+        self._zustand.daten_geloescht.emit()
         self._zustand.setze_kw(KW.heute(self._kontext.heute()))
         self._zustand.daten_geaendert.emit()
         self._zustand.seite_angefordert.emit(0)

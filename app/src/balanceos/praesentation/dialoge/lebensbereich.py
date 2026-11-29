@@ -33,6 +33,15 @@ from balanceos.domaene.validierung import (
 from balanceos.praesentation.widgets.feldfehler import fehlerlabel, markiere
 from balanceos.praesentation.zustand import Zustand
 
+FELDNAMEN = {
+    "name": "Name",
+    "aktiv": "aktiv",
+    "soll": "Soll",
+    "summe": "Summe der Soll-Stunden",
+    "gewicht": "Gewicht",
+}
+"""Bezeichnung der Felder im Hinweistext der gesperrten Schaltfläche „Speichern“."""
+
 
 def stunden(wert: float) -> str:
     """Stunden ohne überflüssiges „,0“ (z. B. „147“, „145,5“)."""
@@ -221,6 +230,11 @@ class LebensbereichDialog(QDialog):
             feld.style().unpolish(feld)
             feld.style().polish(feld)
         self.speichern_knopf.setEnabled(not fehler)
+        if fehler:
+            offen = ", ".join(dict.fromkeys(FELDNAMEN.get(f.feld, f.feld) for f in fehler))
+            self.speichern_knopf.setToolTip(f"Noch nicht gültig: {offen}")
+        else:
+            self.speichern_knopf.setToolTip("Speichern (Enter)")
 
     def _speichern(self) -> None:
         if self._pruefen():

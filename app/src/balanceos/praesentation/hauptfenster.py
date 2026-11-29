@@ -1,7 +1,7 @@
 """Hauptfenster mit Seitenleiste, Kopfzeile und Inhaltsbereich."""
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -181,6 +181,19 @@ class Hauptfenster(QMainWindow):
             self.seitenleiste.setCurrentRow(index)
         self.stapel.setCurrentIndex(index)
         self.titel_label.setText(self.seiten[index].titel)
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 – Qt-Methodenname
+        """Fragt vor dem Programmende nach einer ungespeicherten Wochenreflexion.
+
+        Bei „Abbrechen“ oder gescheitertem Speichern bleibt das Fenster offen und zeigt
+        die Seite „Reflexion“.
+        """
+        reflexion = next(seite for seite in self.seiten if isinstance(seite, ReflexionSeite))
+        if reflexion.schliessen_bestaetigt():
+            event.accept()
+            return
+        event.ignore()
+        self.zeige_seite(self.seiten.index(reflexion))
 
     def neue_aktivitaet(self) -> None:
         """Öffnet „Aktivität erfassen“ für heute oder den Montag der gewählten Woche."""

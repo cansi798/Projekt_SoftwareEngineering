@@ -1,5 +1,6 @@
 """Seite „Dashboard“: Wochenbewertung mit Soll-Ist-Balken und Hinweisen (US10–US13, US19)."""
 
+from decimal import Decimal
 from html import escape
 
 from PySide6.QtCore import Qt
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from balanceos.domaene.bewertung import MIN_TAGE
+from balanceos.domaene.kalender import zahl_text
 from balanceos.domaene.modell import Bereichsbewertung, Hinweis
 from balanceos.domaene.typen import Bereichstyp
 from balanceos.praesentation.dialoge.aktivitaet import aktivitaet_bearbeiten
@@ -342,14 +344,21 @@ class DashboardSeite(Seite):
 def abweichung_text(bewertung: Bereichsbewertung) -> str:
     """Abweichung Ist − Soll mit Vorzeichen, z. B. „+6 h“ oder „−1,5 h“ (US10).
 
-    Ohne Soll gibt es keine Abweichung; dann erscheint „–“.
+    Die Abweichung ergibt sich aus den angezeigten, auf eine Nachkommastelle gerundeten
+    Ist- und Soll-Stunden, damit sie zur Anzeige „Ist / Soll“ passt. Ohne Soll gibt es keine
+    Abweichung; dann erscheint „–“.
     """
     if bewertung.zielerfuellung is None:
         return "–"
-    wert = bewertung.abweichung
-    if stunden(abs(wert)) == "0":
+
+    def angezeigt(wert: float) -> Decimal:
+        """Stunden so gerundet, wie sie neben dem Soll-Ist-Balken stehen."""
+        return Decimal(zahl_text(wert).replace(",", "."))
+
+    wert = angezeigt(bewertung.ist_stunden) - angezeigt(bewertung.soll_stunden)
+    if wert == 0:
         return "0 h"
-    return f"{'+' if wert > 0 else '−'}{stunden(abs(wert))} h"
+    return f"{'+' if wert > 0 else '−'}{stunden(float(abs(wert)))} h"
 
 
 class HinweisLeer(QLabel):

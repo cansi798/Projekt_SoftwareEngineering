@@ -15,6 +15,8 @@ class Zustand(QObject):
 
     daten_geaendert = Signal()
     woche_geaendert = Signal(object)
+    daten_geloescht = Signal()
+    """Alle Nutzdaten wurden gelöscht; Seiten verwerfen ungespeicherte Eingaben (US17)."""
     seite_angefordert = Signal(int)
     """Bittet das Hauptfenster, die Seite mit diesem Index zu zeigen (0 = Dashboard)."""
 

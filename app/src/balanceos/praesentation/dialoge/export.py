@@ -107,6 +107,11 @@ class ExportDialog(QDialog):
         meldung = fehler[0].meldung if fehler and csv_gewaehlt else None
         markiere(self.bis_feld, self.zeitraum_fehler, meldung)
         self.exportieren_knopf.setEnabled(meldung is None)
+        self.exportieren_knopf.setToolTip(
+            "Exportieren (Enter)"
+            if meldung is None
+            else "Noch nicht gültig: Zeitraum (bis vor von)"
+        )
         return meldung is None
 
     def _exportieren(self) -> None:
@@ -126,7 +131,7 @@ class ExportDialog(QDialog):
         try:
             if self.csv_option.isChecked():
                 anzahl = export.csv_exportieren(Path(pfad), von, bis)
-                inhalt = f"{anzahl} Aktivitäten exportiert."
+                inhalt = f"{anzahl} {'Aktivität' if anzahl == 1 else 'Aktivitäten'} exportiert."
             else:
                 export.json_exportieren(Path(pfad), datetime.now())
                 inhalt = "Alle Nutzdaten exportiert."

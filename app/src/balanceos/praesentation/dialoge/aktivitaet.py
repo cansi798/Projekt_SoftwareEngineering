@@ -59,6 +59,10 @@ SKALA_TEXTE = {
     "erholung": {1: "kaum erholsam", 5: "sehr erholsam"},
 }
 STANDARD_BEGINN = time(8, 0)
+M_UEBERSPRINGEN_GESPERRT = (
+    "Nur geplante Termine lassen sich überspringen. Status wieder auf „Geplant“ setzen "
+    "oder die Änderung mit „Abbrechen“ verwerfen."
+)
 
 
 def _qdate(d: date) -> QDate:
@@ -67,6 +71,16 @@ def _qdate(d: date) -> QDate:
 
 def _qtime(t: time) -> QTime:
     return QTime(t.hour, t.minute)
+
+
+def ueberspringbar(a: Aktivitaet | None) -> bool:
+    """Nur geplante Termine einer Serie lassen sich überspringen (US08, GP02).
+
+    Durchgeführte oder ausgefallene Termine tragen Bewertungen und Notizen;
+    sie werden über „Löschen“ mit Rückfrage entfernt, nicht übersprungen.
+    Dialog und Seite „Aktivitäten“ verwenden dieses gemeinsame Kriterium.
+    """
+    return a is not None and a.serie_id is not None and a.status is Aktivitaetsstatus.GEPLANT
 
 
 class AktivitaetDialog(QDialog):
@@ -103,6 +117,8 @@ class AktivitaetDialog(QDialog):
         )
         self._beruehrt: set[str] = set()
         self._status_manuell = self._bearbeiten
+        self._tage_manuell = False
+        self._tage_automatisch = False
         self._laedt = True
         self.fehlerlabels: dict[str, QLabel] = {}
 
@@ -264,7 +280,9 @@ class AktivitaetDialog(QDialog):
 
         ist_termin = self._serie is not None
         self.loeschen_knopf.setVisible(self._bearbeiten)
-        self.ueberspringen_knopf.setVisible(self._bearbeiten and ist_termin)
+        self.ueberspringen_knopf.setVisible(
+            self._bearbeiten and ist_termin and ueberspringbar(self._original)
+        )
         self.serie_loeschen_knopf.setVisible(self._bearbeiten and ist_termin)
         self.serie_anwenden.setVisible(self._bearbeiten and ist_termin)
         self.wiederholen_feld.setVisible(not self._bearbeiten)
@@ -301,7 +319,7 @@ class AktivitaetDialog(QDialog):
         self.enddatum_aktiv.toggled.connect(lambda: self._beruehren("enddatum"))
         self.enddatum_feld.dateChanged.connect(lambda: self._beruehren("enddatum"))
         for feld in self.wochentag_felder.values():
-            feld.toggled.connect(lambda: self._beruehren("wochentage"))
+            feld.toggled.connect(self._wochentag_umgeschaltet)
         self.speichern_knopf.clicked.connect(self._speichern)
         abbrechen.clicked.connect(self.reject)
         self.loeschen_knopf.clicked.connect(self._loeschen)
@@ -369,7 +387,7 @@ class AktivitaetDialog(QDialog):
             max(0, self.bewegungsart_feld.findData(a.bewegungsart))
         )
         self.notiz_feld.setPlainText(a.notiz or "")
-        self.wochentag_felder[Wochentag.aus_datum(a.datum)].setChecked(True)
+        self._wochentag_vorauswaehlen(a.datum)
         self.enddatum_feld.setDate(_qdate(a.datum + timedelta(weeks=4)))
         if self._serie is not None and self._serie.enddatum is not None:
             self.enddatum_feld.setDate(_qdate(self._serie.enddatum))
@@ -386,9 +404,33 @@ class AktivitaetDialog(QDialog):
         self._status_manuell = True
         self._beruehren("status")
 
+    def _wochentag_umgeschaltet(self) -> None:
+        """Merkt sich eine eigene Wahl der Wochentage; die Vorauswahl zählt nicht dazu."""
+        if self._laedt or self._tage_automatisch:
+            return
+        self._tage_manuell = True
+        self._beruehren("wochentage")
+
+    def _wochentag_vorauswaehlen(self, tag: date) -> None:
+        """Wählt genau den Wochentag von ``tag`` vor (US07).
+
+        Hat die Person die Wochentage selbst gewählt oder abgewählt, bleibt
+        ihre Auswahl bestehen.
+        """
+        if self._tage_manuell:
+            return
+        gesucht = Wochentag.aus_datum(tag)
+        self._tage_automatisch = True
+        try:
+            for wochentag, feld in self.wochentag_felder.items():
+                feld.setChecked(wochentag is gesucht)
+        finally:
+            self._tage_automatisch = False
+
     def _datum_geaendert(self) -> None:
         if self._laedt:
             return
+        self._wochentag_vorauswaehlen(self.datum_feld.date().toPython())
         if not self._status_manuell:
             vorschlag = self._service.vorbelegung(self.datum_feld.date().toPython()).status
             self.status_feld.setCurrentIndex(self.status_feld.findData(vorschlag))
@@ -435,6 +477,11 @@ class AktivitaetDialog(QDialog):
         durchgefuehrt = self.status_feld.currentData() is Aktivitaetsstatus.DURCHGEFUEHRT
         for skala in self.skalen.values():
             skala.setEnabled(durchgefuehrt)
+        # Der Knopf bezieht sich auf den gespeicherten Termin. Wer ihn gerade als
+        # durchgeführt oder ausgefallen einträgt, soll ihn nicht versehentlich löschen.
+        geplant = self.status_feld.currentData() is Aktivitaetsstatus.GEPLANT
+        self.ueberspringen_knopf.setEnabled(geplant)
+        self.ueberspringen_knopf.setToolTip("" if geplant else M_UEBERSPRINGEN_GESPERRT)
         bereich = self._bereiche.get(self.bereich_feld.currentData())
         ist_bewegung = (
             bereich is not None and bereich.standard_schluessel is StandardSchluessel.BEWEGUNG
@@ -567,6 +614,8 @@ class AktivitaetDialog(QDialog):
             self._fertig()
 
     def _ueberspringen(self) -> None:
+        if not (ueberspringbar(self._original) and self.ueberspringen_knopf.isEnabled()):
+            return
         if self._fragen(
             f"Termin am {self._original.datum:%d.%m.%Y} überspringen? "
             "Die übrigen Termine der Serie bleiben erhalten."

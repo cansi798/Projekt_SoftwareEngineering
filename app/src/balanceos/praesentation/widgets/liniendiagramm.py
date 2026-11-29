@@ -124,7 +124,7 @@ class Liniendiagramm(QWidget):
                 widget.deleteLater()
         self.legende_felder = {}
         for nr, (name, farbe, _) in enumerate(self.reihen):
-            feld = QCheckBox(name)
+            feld = QCheckBox(name.replace("&", "&&"))  # „&“ zeigen, nicht als Tastenkürzel
             linie = "dashed" if name in self.gestrichelt else "solid"
             feld.setStyleSheet(
                 f"QCheckBox {{ border-left: 4px {linie} {farbe}; padding-left: 4px; }}"

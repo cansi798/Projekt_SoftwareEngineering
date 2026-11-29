@@ -40,7 +40,9 @@ class ReflexionSeite(Seite):
 
     Ungespeicherte Eingaben gehen nicht verloren: Lädt die Seite dieselbe Woche neu,
     etwa nach einer WHO-5-Auswertung, bleiben die Felder unverändert. Vor dem Wechsel
-    in eine andere Woche fragt die Seite, ob die Änderungen gespeichert werden sollen.
+    in eine andere Woche und vor dem Programmende fragt die Seite, ob die Änderungen
+    gespeichert werden sollen. Als ungespeichert gilt nur, was vom zuletzt geladenen
+    oder gespeicherten Stand abweicht.
     """
 
     titel = "Reflexion"
@@ -52,7 +54,7 @@ class ReflexionSeite(Seite):
         self.antwort_felder: list[QPlainTextEdit] = []
         self.zaehler: list[QLabel] = []
         self.feld_fehler: list[QLabel] = []
-        self._ungespeichert = False
+        self._stand: tuple[tuple[str, ...], int | None] = (("", "", ""), None)
         self._geladene_kw: KW | None = None
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -73,7 +75,6 @@ class ReflexionSeite(Seite):
             zaehler = QLabel()
             zaehler.setObjectName("leise")
             feld.textChanged.connect(lambda i=nr: self._zaehlen(i))
-            feld.textChanged.connect(self._bearbeitet)
             self.fragen_labels.append(label)
             self.antwort_felder.append(feld)
             self.feld_fehler.append(meldung)
@@ -124,11 +125,18 @@ class ReflexionSeite(Seite):
         self.speichern_knopf.clicked.connect(lambda: self._speichern())
         self.who5_knopf.clicked.connect(lambda: Who5Dialog(self.kontext, self.zustand, self).exec())
         self.stimmung.geaendert.connect(lambda: self.status_label.setText(""))
-        self.stimmung.geaendert.connect(self._bearbeitet)
         zustand.woche_geaendert.connect(self._woche_gewechselt)
+        zustand.daten_geloescht.connect(self.eingaben_verwerfen)
 
-    def _bearbeitet(self) -> None:
-        self._ungespeichert = True
+    def _eingaben(self) -> tuple[tuple[str, ...], int | None]:
+        """Aktuelle Eingaben so, wie ``_speichern`` sie ablegen würde."""
+        antworten = tuple(f.toPlainText().strip() for f in self.antwort_felder)
+        return antworten, self.stimmung.wert()
+
+    @property
+    def _ungespeichert(self) -> bool:
+        """``True``, wenn die Eingaben vom zuletzt geladenen oder gespeicherten Stand abweichen."""
+        return self._eingaben() != self._stand
 
     def _zaehlen(self, nr: int) -> None:
         feld = self.antwort_felder[nr]
@@ -148,14 +156,14 @@ class ReflexionSeite(Seite):
             ``True`` bei Erfolg, ``False`` bei ungültigen Eingaben.
         """
         kw = kw or self._geladene_kw or self.zustand.kw
-        antworten = tuple(f.toPlainText().strip() for f in self.antwort_felder)
+        eingaben = self._eingaben()
         try:
-            self.kontext.reflexion.reflexion_speichern(kw, antworten, self.stimmung.wert())
+            self.kontext.reflexion.reflexion_speichern(kw, *eingaben)
         except ValidierungsFehler as e:
             self.fehler_label.setText(e.fehler[0].meldung)
             self.fehler_label.show()
             return False
-        self._ungespeichert = False
+        self._stand = eingaben
         self.fehler_label.hide()
         self.status_label.setText(f"Reflexion für {kw.label()} gespeichert.")
         return True
@@ -177,18 +185,9 @@ class ReflexionSeite(Seite):
         alt = self._geladene_kw
         if not self._ungespeichert or alt is None or self.zustand.kw == alt:
             return True
-        antwort = QMessageBox.question(
-            self,
-            "Wochenreflexion",
-            f"Die Reflexion für {alt.label()} ist noch nicht gespeichert."
-            " Möchten Sie die Änderungen speichern?",
-            QMessageBox.StandardButton.Save
-            | QMessageBox.StandardButton.Discard
-            | QMessageBox.StandardButton.Cancel,
-            QMessageBox.StandardButton.Save,
-        )
+        antwort = self._rueckfrage(alt)
         if antwort == QMessageBox.StandardButton.Discard:
-            self._ungespeichert = False
+            self._felder_laden(alt)
             return True
         if antwort == QMessageBox.StandardButton.Save and self._speichern(alt):
             return True
@@ -196,6 +195,59 @@ class ReflexionSeite(Seite):
         # Kopfzeile die bisherige Woche wieder in der üblichen Reihenfolge.
         QTimer.singleShot(0, lambda: self.zustand.setze_kw(alt))
         return False
+
+    def _rueckfrage(self, kw: KW) -> QMessageBox.StandardButton:
+        """Fragt, ob die ungespeicherte Reflexion für ``kw`` gespeichert werden soll.
+
+        Returns:
+            Die gewählte Schaltfläche: Speichern, Verwerfen oder Abbrechen.
+        """
+        return QMessageBox.question(
+            self,
+            "Wochenreflexion",
+            f"Die Reflexion für {kw.label()} ist noch nicht gespeichert."
+            " Möchten Sie die Änderungen speichern?",
+            QMessageBox.StandardButton.Save
+            | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Save,
+        )
+
+    def schliessen_bestaetigt(self) -> bool:
+        """Fragt vor dem Programmende nach ungespeicherten Änderungen.
+
+        Es ist dieselbe Rückfrage wie beim Wochenwechsel. Scheitert das Speichern, etwa
+        an einer zu langen Antwort, erscheint eine Meldung.
+
+        Returns:
+            ``True``, wenn das Programm enden darf. ``False`` bei „Abbrechen“ oder wenn
+            das Speichern scheitert.
+        """
+        kw = self._geladene_kw
+        if not self._ungespeichert or kw is None:
+            return True
+        antwort = self._rueckfrage(kw)
+        if antwort == QMessageBox.StandardButton.Discard:
+            self._felder_laden(kw)
+            return True
+        if antwort != QMessageBox.StandardButton.Save:
+            return False
+        if self._speichern(kw):
+            return True
+        QMessageBox.warning(
+            self,
+            "Wochenreflexion",
+            f"Die Reflexion für {kw.label()} wurde nicht gespeichert: {self.fehler_label.text()}",
+        )
+        return False
+
+    def eingaben_verwerfen(self) -> None:
+        """Verwirft ungespeicherte Eingaben ohne Rückfrage und lädt die gewählte Woche.
+
+        Für „Alle Daten löschen“: Wer ausdrücklich alles gelöscht hat, soll nicht mehr
+        gefragt werden, ob ein alter Entwurf gespeichert werden soll.
+        """
+        self._felder_laden(self.zustand.kw)
 
     def aktualisieren(self) -> None:
         """Lädt die Reflexion der gewählten Woche und das letzte WHO-5-Ergebnis.
@@ -225,7 +277,7 @@ class ReflexionSeite(Seite):
         self.fehler_label.hide()
         self.status_label.setText("")
         self._geladene_kw = kw
-        self._ungespeichert = False
+        self._stand = self._eingaben()
 
     def _who5_anzeigen(self) -> None:
         verlauf = self.kontext.reflexion.who5_verlauf()

@@ -1,10 +1,9 @@
 """Seite „Aktivitäten“: tabellarische Liste der gewählten Woche (US05, US06, US08)."""
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -15,23 +14,17 @@ from PySide6.QtWidgets import (
 
 from balanceos.anwendung.fehler import RegelVerletzung
 from balanceos.domaene.kalender import stunden_text
-from balanceos.domaene.modell import Aktivitaet
-from balanceos.domaene.typen import Aktivitaetsstatus, Wochentag
-from balanceos.praesentation.dialoge.aktivitaet import aktivitaet_bearbeiten
+from balanceos.domaene.typen import Wochentag
+from balanceos.praesentation.dialoge.aktivitaet import aktivitaet_bearbeiten, ueberspringbar
 from balanceos.praesentation.seiten.basis import Seite
 from balanceos.praesentation.texte import STATUS_TEXT, WOCHENTAG_TEXT, als_html
 from balanceos.praesentation.widgets.auswahl import Auswahl
 
 SPALTEN = ["Datum", "Zeit", "Lebensbereich", "Titel", "Dauer", "Status", "Demo", "Serie"]
 
-
-def _ueberspringbar(a: Aktivitaet | None) -> bool:
-    """Nur geplante Termine einer Serie lassen sich überspringen (US08, GP02).
-
-    Durchgeführte oder ausgefallene Termine tragen Bewertungen und Notizen;
-    sie werden über „Löschen“ mit Rückfrage entfernt, nicht übersprungen.
-    """
-    return a is not None and a.serie_id is not None and a.status is Aktivitaetsstatus.GEPLANT
+TITEL_SPALTE = SPALTEN.index("Titel")
+TITEL_MINDESTZEICHEN = 20
+"""So viele Zeichen bleiben in der Titelspalte mindestens lesbar; sonst scrollt die Tabelle."""
 
 
 class AktivitaetenSeite(Seite):
@@ -73,6 +66,8 @@ class AktivitaetenSeite(Seite):
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.tabelle.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.tabelle.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.tabelle.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.tabelle.viewport().installEventFilter(self)
         layout.addWidget(self.tabelle, 1)
 
         knoepfe = QHBoxLayout()
@@ -138,9 +133,29 @@ class AktivitaetenSeite(Seite):
                 zelle.setData(Qt.ItemDataRole.UserRole, a)
                 self.tabelle.setItem(nr, spalte, zelle)
         self.tabelle.resizeColumnsToContents()
-        self.tabelle.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        self.anzahl_label.setText(f"{len(zeilen)} von {len(self._aktivitaeten)} Aktivitäten")
+        self._titelspalte_anpassen()
+        gesamt = len(self._aktivitaeten)
+        wort = "Aktivität" if gesamt == 1 else "Aktivitäten"
+        self.anzahl_label.setText(f"{len(zeilen)} von {gesamt} {wort}")
         self._auswahl_geaendert()
+
+    def eventFilter(self, objekt: QObject, ereignis: QEvent) -> bool:  # noqa: N802 – Qt-Name
+        """Passt die Titelspalte an, sobald sich die Breite der Tabelle ändert."""
+        if objekt is self.tabelle.viewport() and ereignis.type() == QEvent.Type.Resize:
+            self._titelspalte_anpassen()
+        return super().eventFilter(objekt, ereignis)
+
+    def _titelspalte_anpassen(self) -> None:
+        """Die Titelspalte füllt den freien Platz, bleibt aber etwa 20 Zeichen breit.
+
+        Reicht die Breite der Seite dafür nicht, scrollt die Tabelle waagerecht,
+        statt den Titel auf wenige Pixel („A…“) zu kürzen.
+        """
+        kopf = self.tabelle.horizontalHeader()
+        andere = sum(kopf.sectionSize(i) for i in range(kopf.count()) if i != TITEL_SPALTE)
+        mindestens = self.tabelle.fontMetrics().averageCharWidth() * TITEL_MINDESTZEICHEN + 12
+        frei = self.tabelle.viewport().width() - andere
+        kopf.resizeSection(TITEL_SPALTE, max(mindestens, frei))
 
     def _gewaehlt(self):
         zeilen = self.tabelle.selectionModel().selectedRows()
@@ -152,7 +167,7 @@ class AktivitaetenSeite(Seite):
         a = self._gewaehlt()
         self.bearbeiten_knopf.setEnabled(a is not None)
         self.loeschen_knopf.setEnabled(a is not None)
-        self.ueberspringen_knopf.setEnabled(_ueberspringbar(a))
+        self.ueberspringen_knopf.setEnabled(ueberspringbar(a))
 
     def _bearbeiten(self) -> None:
         a = self._gewaehlt()
@@ -172,7 +187,7 @@ class AktivitaetenSeite(Seite):
 
     def _ueberspringen(self) -> None:
         a = self._gewaehlt()
-        if not _ueberspringbar(a):
+        if not ueberspringbar(a):
             return
         antwort = QMessageBox.question(
             self,

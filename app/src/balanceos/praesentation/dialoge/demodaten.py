@@ -1,6 +1,7 @@
 """Demodaten laden oder entfernen (US18, GP09)."""
 
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QDialog,
     QHBoxLayout,
@@ -25,7 +26,9 @@ def demodaten_laden(kontext: AppKontext, zustand: Zustand, parent: QWidget | Non
     """Lädt die Demodaten, meldet das Ergebnis und wählt eine aussagekräftige Woche.
 
     Hat die aktuelle Woche weniger als vier Tage mit Daten, wird die Vorwoche
-    gewählt, damit das Dashboard sofort Scores und Hinweise zeigt.
+    gewählt, damit das Dashboard sofort Scores und Hinweise zeigt. Lehnt die
+    Reflexion-Seite den Wechsel ab (ungespeicherte Eingaben, „Abbrechen“), nennt die
+    Meldung die weiterhin angezeigte Woche.
     """
     try:
         kontext.daten.demodaten_laden()
@@ -37,9 +40,19 @@ def demodaten_laden(kontext: AppKontext, zustand: Zustand, parent: QWidget | Non
     if kontext.auswertung.wochenbewertung(aktuell).vollstaendigkeit_tage < MIN_TAGE:
         vorwoche = aktuell.verschoben(-1)
         zustand.setze_kw(vorwoche)
-        meldung += (
-            f"\n\nDie aktuelle Woche hat erst wenige Einträge. Angezeigt wird KW {vorwoche.woche}."
-        )
+        # Lehnt die Reflexion-Seite den Wechsel ab, nimmt sie ihn verzögert zurück. Erst
+        # danach steht fest, welche Woche tatsächlich angezeigt wird.
+        QApplication.processEvents()
+        if zustand.kw == vorwoche:
+            meldung += (
+                "\n\nDie aktuelle Woche hat erst wenige Einträge."
+                f" Angezeigt wird KW {vorwoche.woche}."
+            )
+        else:
+            meldung += (
+                f"\n\nMehr Einträge als die aktuelle Woche hat KW {vorwoche.woche}."
+                f" Angezeigt wird weiterhin KW {zustand.kw.woche}."
+            )
     else:
         zustand.setze_kw(aktuell)
     zustand.daten_geaendert.emit()
@@ -96,5 +109,6 @@ class DemodatenDialog(QDialog):
             return
         anzahl = self._kontext.daten.demodaten_entfernen()
         self._zustand.daten_geaendert.emit()
-        QMessageBox.information(self, "Demodaten", f"{anzahl} Demo-Aktivitäten entfernt.")
+        wort = "Demo-Aktivität" if anzahl == 1 else "Demo-Aktivitäten"
+        QMessageBox.information(self, "Demodaten", f"{anzahl} {wort} entfernt.")
         self.accept()

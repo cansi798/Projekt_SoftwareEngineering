@@ -58,11 +58,15 @@ def karte(titel: str | None = None) -> tuple[QFrame, QVBoxLayout]:
 
 
 def scrollbar(inhalt: QWidget) -> QScrollArea:
-    """Bettet ein Widget in einen rahmenlosen, vertikal scrollbaren Bereich ein."""
+    """Bettet ein Widget in einen rahmenlosen, scrollbaren Bereich ein.
+
+    Das Widget füllt die verfügbare Breite. Braucht es mehr Platz als sichtbar ist, erscheint
+    zusätzlich eine horizontale Bildlaufleiste, damit kein Inhalt abgeschnitten wird.
+    """
     bereich = QScrollArea()
     bereich.setWidgetResizable(True)
     bereich.setFrameShape(QFrame.Shape.NoFrame)
-    bereich.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    bereich.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
     bereich.setWidget(inhalt)
     return bereich
 

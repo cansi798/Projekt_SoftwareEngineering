@@ -47,15 +47,22 @@ class WocheSeite(Seite):
             self.kontext.heute(),
             {b.id: b.name for b in bereiche},
         )
+        # Deaktivierte Bereiche erscheinen nur, wenn die Woche Blöcke von ihnen zeigt.
+        gezeigt = {a.lebensbereich_id for a in ueberlauf + aktivitaeten}
         self.legende.setText(
             "&nbsp;&nbsp; ".join(
                 f'<span style="color:{b.farbe}">&#9679;</span>&nbsp;{html.escape(b.name)}'
+                + ("" if b.aktiv else "&nbsp;(deaktiviert)")
                 for b in bereiche
-                if b.aktiv
+                if b.aktiv or b.id in gezeigt
             )
         )
+        # Wie im Dashboard zählen nur durchgeführte Aktivitäten aktiver Bereiche (GR14).
+        aktiv = {b.id for b in bereiche if b.aktiv}
         durchgefuehrt = sum(
-            a.dauer_minuten for a in aktivitaeten if a.status is Aktivitaetsstatus.DURCHGEFUEHRT
+            a.dauer_minuten
+            for a in aktivitaeten
+            if a.status is Aktivitaetsstatus.DURCHGEFUEHRT and a.lebensbereich_id in aktiv
         )
         anzahl = len(aktivitaeten)
         self.summe_label.setText(
